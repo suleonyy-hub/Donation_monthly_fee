@@ -481,6 +481,10 @@
     let amountMode = 'fixed';
     let payMethod = '現金';
 
+    function escapeAttr(str) {
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
     function initDates() {
       const now = new Date();
       const ym = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
@@ -514,6 +518,10 @@
       }
       const input = prompt('請輸入幹部操作 PIN 碼（預設 1688）：');
       if (!input) return;
+      if (!apiUrl) {
+        openSettings();
+        return;
+      }
       setLoading(true);
       try {
         const res = await fetch(apiUrl, {
@@ -544,7 +552,7 @@
       if (url !== null) {
         apiUrl = url.trim();
         localStorage.setItem('fengzi_api_url', apiUrl);
-        loadData();
+        if (apiUrl) loadData();
       }
     }
 
@@ -555,7 +563,7 @@
 
     async function loadData() {
       if (!apiUrl) {
-        openSettings();
+        recalcSummary();
         return;
       }
       setLoading(true);
@@ -573,8 +581,7 @@
           alert('讀取失敗：' + json.message);
         }
       } catch (e) {
-        alert('連線錯誤，請確認 Apps Script 網址是否正確。
-' + e);
+        alert('連線錯誤，請確認 Apps Script 網址是否正確。\n' + e);
       } finally {
         setLoading(false);
       }
@@ -629,7 +636,7 @@
       let html = matched.map(m => {
         const isAdded = selectedMembers.includes(m.name);
         return `
-          <div class="dropdown-item" onclick="addSelectedMember('${m.name.replace(/'/g, "\'")}')">
+          <div class="dropdown-item" onclick="addSelectedMember('${escapeAttr(m.name)}')">
             <div>
               <div class="name">${m.name} <span class="badge">${m.no}</span></div>
               <div class="meta">${m.address || '無地址資料'}</div>
@@ -642,7 +649,7 @@
       if (kw && !matched.some(m => m.name.toLowerCase() === kw)) {
         const rawInput = document.getElementById('memberSearch').value.trim();
         html += `
-          <div class="dropdown-item" onclick="addSelectedMember('${rawInput.replace(/'/g, "\'")}')">
+          <div class="dropdown-item" onclick="addSelectedMember('${escapeAttr(rawInput)}')">
             <div class="name">➕ 新增非名單善信：「${rawInput}」</div>
           </div>
         `;
@@ -704,7 +711,7 @@
         return `
           <span class="member-tag">
             ${name} <small>(${cumText})</small>
-            <button type="button" onclick="removeSelectedMember('${name.replace(/'/g, "\'")}')">×</button>
+            <button type="button" onclick="removeSelectedMember('${escapeAttr(name)}')">×</button>
           </span>
         `;
       }).join('');
@@ -739,6 +746,11 @@
     }
 
     async function submitBatchDonation() {
+      if (!apiUrl) {
+        alert('請先點擊右上角「⚙️」設定 Google Apps Script 連線網址！');
+        openSettings();
+        return;
+      }
       if (!appData.isAdmin) {
         alert('請先點擊右上角「🔒 幹部解鎖」輸入密碼後再進行登記！');
         toggleAdminPin();
@@ -754,12 +766,7 @@
       if (!monthlyAmount || monthlyAmount <= 0) return alert('請輸入有效的捐款金額！');
 
       const total = monthlyAmount * monthCount * selectedMembers.length;
-      if (!confirm(`確認送出以下批次登記？
-
-成員：${selectedMembers.join('、')}
-起始月：${startMonth}（共 ${monthCount} 個月）
-單月金額：$${monthlyAmount.toLocaleString()} 元
-總計金額：$${total.toLocaleString()} 元（${payMethod}）`)) {
+      if (!confirm(`確認送出以下批次登記？\n\n成員：${selectedMembers.join('、')}\n起始月：${startMonth}（共 ${monthCount} 個月）\n單月金額：$${monthlyAmount.toLocaleString()} 元\n總計金額：$${total.toLocaleString()} 元（${payMethod}）`)) {
         return;
       }
 
@@ -874,12 +881,7 @@
         alert('請先解鎖幹部密碼才能作廢紀錄！');
         return;
       }
-      if (!confirm(`確定要作廢這筆紀錄嗎？（資料將移至「已作廢紀錄」分頁留存）
-
-編號：${id}
-姓名：${name}
-月份：${month}
-金額：$${amount}`)) return;
+      if (!confirm(`確定要作廢這筆紀錄嗎？（資料將移至「已作廢紀錄」分頁留存）\n\n編號：${id}\n姓名：${name}\n月份：${month}\n金額：$${amount}`)) return;
       setLoading(true);
       try {
         const res = await fetch(apiUrl, {
@@ -940,7 +942,7 @@
           <div class="rec-right">
             <div class="rec-amt">+$${r.amount.toLocaleString()}</div>
             <div class="rec-cum">累積 $${r.cumulativeAmount.toLocaleString()}</div>
-            ${appData.isAdmin ? `<button class="del-btn" onclick="deleteRecord('${r.id}','${r.name}','${r.month}',${r.amount})">作廢</button>` : ''}
+            ${appData.isAdmin ? `<button class="del-btn" onclick="deleteRecord('${escapeAttr(r.id)}','${escapeAttr(r.name)}','${escapeAttr(r.month)}',${r.amount})">作廢</button>` : ''}
           </div>
         </div>
       `).join('');
@@ -1010,11 +1012,7 @@
         return;
       }
       const namesText = unpaid.map(m => `${m.noLabel} ${m.name}`).join('、');
-      const msg = `【鳳子普庵宮 ${checkMonth} 月度捐款提醒】
-目前尚未登記成員（共 ${unpaid.length} 位）：
-${namesText}
-
-感恩各位善信大德護持 🙏`;
+      const msg = `【鳳子普庵宮 ${checkMonth} 月度捐款提醒】\n目前尚未登記成員（共 ${unpaid.length} 位）：\n${namesText}\n\n感恩各位善信大德護持 🙏`;
       navigator.clipboard.writeText(msg).then(() => {
         alert(`✅ 已複製 ${checkMonth} 未繳名單（共 ${unpaid.length} 位），可直接打開 LINE 群組貼上！`);
       }).catch(() => {
@@ -1053,7 +1051,10 @@ ${namesText}
     }
 
     initDates();
-    loadData();
+    recalcSummary();
+    if (apiUrl) {
+      loadData();
+    }
   </script>
 </body>
 </html>
