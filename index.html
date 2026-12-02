@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>鳳子普庵宮 - 成員每月捐款管理系統</title>
+  <style>
+    :root {
+      --primary: #b91c1c;
+      --primary-dark: #7f1d1d;
+      --primary-light: #fef2f2;
+      --gold: #d97706;
+      --gold-light: #fffbeb;
+      --bg: #f5f5f4;
+      --card: #ffffff;
+      --text: #1c1917;
+      --muted: #78716c;
+      --border: #e7e5e4;
+      --success: #15803d;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    header h1 { margin: 0; font-size: 18px; letter-spacing: 0.5px; }
+    header .sub { font-size: 11px; opacity: 0.88; margin-top: 2px; }
+    .header-actions { display: flex; gap: 6px; }
+    .icon-btn {
+      background: rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.25);
+      color: #fff;
+      padding: 6px 9px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .icon-btn.unlocked { background: #15803d; border-color: #86efac; }
+    .container { max-width: 680px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+      border: 1px solid var(--border);
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 12px 0;
+      color: var(--primary-dark);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #44403c; }
+    input[type="text"], input[type="number"], input[type="month"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 15px;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus, select:focus { outline: none; border-color: var(--primary); }
+
+    .chip-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .chip {
+      padding: 10px 6px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: #fafaf9;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .chip.active {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary-dark);
+    }
+    .quick-presets { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .preset-btn {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #44403c;
+    }
+    .preset-btn.primary-outline {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .search-wrapper { position: relative; }
+    .dropdown-list {
+      position: absolute;
+      left: 0; right: 0; top: 100%;
+      background: #fff;
+      border: 1.5px solid var(--primary);
+      border-top: none;
+      border-radius: 0 0 10px 10px;
+      max-height: 230px;
+      overflow-y: auto;
+      z-index: 30;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.14);
+      display: none;
+    }
+    .dropdown-item {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .dropdown-item:hover { background: var(--primary-light); }
+    .dropdown-item .name { font-weight: 700; font-size: 15px; }
+    .dropdown-item .meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .selected-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .member-tag {
+      background: var(--primary-light);
+      border: 1px solid #fecaca;
+      color: var(--primary-dark);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .member-tag button {
+      background: none; border: none; color: #dc2626;
+      font-weight: 900; cursor: pointer; padding: 0; font-size: 14px;
+    }
+    .family-bar {
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 8px;
+      font-size: 12px;
+      color: #166534;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .summary-box {
+      background: var(--gold-light);
+      border: 1.5px solid #fcd34d;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .summary-box .big-total {
+      font-size: 18px;
+      font-weight: 800;
+      color: #b45309;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .lock-banner {
+      background: #fff1f2;
+      border: 1px solid #fecdd3;
+      color: #9f1239;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    .kpi-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .kpi-box .label { font-size: 12px; color: var(--muted); }
+    .kpi-box .val { font-size: 19px; font-weight: 800; color: var(--primary-dark); margin-top: 4px; }
+
+    .record-item {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .record-item:last-child { border-bottom: none; }
+    .rec-left .rec-name { font-weight: 700; font-size: 15px; }
+    .rec-left .rec-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .rec-right { text-align: right; }
+    .rec-amt { font-weight: 800; font-size: 16px; color: var(--success); }
+    .rec-cum { font-size: 12px; color: #b45309; font-weight: 600; margin-top: 2px; }
+    .del-btn {
+      margin-top: 4px;
+      background: none;
+      border: 1px solid #fecaca;
+      color: #dc2626;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: flex;
+      z-index: 25;
+      height: 64px;
+    }
+    nav button {
+      flex: 1; border: none; background: none;
+      font-size: 13px; font-weight: 600; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; cursor: pointer;
+    }
+    nav button.active { color: var(--primary); }
+    nav button span.ico { font-size: 18px; }
+
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .filter-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 999px;
+      font-size: 11px; font-weight: 600; background: #f5f5f4; color: #57534e;
+    }
+    .badge.paid { background: #dcfce7; color: #166534; }
+    .badge.unpaid { background: #fee2e2; color: #991b1b; }
+    .badge.method { background: #e0f2fe; color: #0369a1; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+      z-index: 60; display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-box {
+      background: #fff; border-radius: 16px; max-width: 400px; width: 100%;
+      padding: 16px; text-align: center;
+    }
+    .modal-box img { width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+    #loadingBar {
+      position: fixed; top: 0; left: 0; right: 0; height: 3px;
+      background: #fbbf24; z-index: 70; display: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="loadingBar"></div>
+  <header>
+    <div>
+      <h1>鳳子普庵宮</h1>
+      <div class="sub">成員每月捐款登記與徵信系統</div>
+    </div>
+    <div class="header-actions">
+      <button id="pinBtn" class="icon-btn" onclick="toggleAdminPin()">🔒 幹部解鎖</button>
+      <button class="icon-btn" onclick="openSettings()">⚙️</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- 分頁 1：捐款登記 -->
+    <div id="tab-add" class="tab-pane active">
+      <div id="lockBanner" class="lock-banner">
+        <span>目前為<b>唯讀瀏覽模式</b>，登記需解鎖幹部密碼</span>
+        <button class="preset-btn primary-outline" onclick="toggleAdminPin()">輸入密碼</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>📝 捐款登記（支援多人 / 多月連繳）</span>
+          <button class="preset-btn" onclick="loadData()">🔄 同步</button>
+        </div>
+
+        <div class="form-group search-wrapper">
+          <label>1. 選擇成員（可複選多位家人）</label>
+          <input type="text" id="memberSearch" placeholder="輸入姓名、編號(#1)或地址搜尋..." autocomplete="off"
+                 onfocus="showDropdown()" oninput="filterMembers()" />
+          <div id="memberDropdown" class="dropdown-list"></div>
+
+          <div id="selectedTags" class="selected-tags"></div>
+          <div id="familyBar" class="family-bar">
+            <span id="familyText"></span>
+            <button type="button" class="preset-btn primary-outline" onclick="addAllFamily()">+ 一鍵加入同戶家人</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>2. 起始月份與繳納月數</label>
+          <div class="filter-row">
+            <input type="month" id="inputMonth" onchange="recalcSummary()" />
+            <select id="monthCount" onchange="recalcSummary()">
+              <option value="1">繳 1 個月（當月）</option>
+              <option value="3">繳 3 個月（一季）</option>
+              <option value="6">繳 6 個月（半年）</option>
+              <option value="12">繳 12 個月（全年）</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>3. 每月捐款金額</label>
+          <div class="chip-grid-2">
+            <div id="optFixed" class="chip active" onclick="selectAmountMode('fixed')">
+              💰 每月固定 500 元
+            </div>
+            <div id="optCustom" class="chip" onclick="selectAmountMode('custom')">
+              ✏️ 其他金額輸入
+            </div>
+          </div>
+
+          <div id="customAmountBox" style="display:none; margin-top:10px;">
+            <input type="number" id="customAmountInput" placeholder="輸入單月金額（元）" min="1" inputmode="numeric" oninput="recalcSummary()" />
+            <div class="quick-presets">
+              <button type="button" class="preset-btn" onclick="setCustomAmt(1000)">1,000元</button>
+              <button type="button" class="preset-btn" onclick="setCustomAmt(1500)">1,500元</button>
+              <button type="button" class="preset-btn" onclick="setCustomAmt(2000)">2,000元</button>
+              <button type="button" class="preset-btn" onclick="setCustomAmt(3000)">3,000元</button>
+              <button type="button" class="preset-btn" onclick="setCustomAmt(5000)">5,000元</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>4. 收款方式與備註</label>
+          <div class="chip-grid-2" style="margin-bottom:8px;">
+            <div id="payCash" class="chip active" onclick="selectPayMethod('現金')">💵 現金收款</div>
+            <div id="payTransfer" class="chip" onclick="selectPayMethod('轉帳')">🏦 銀行轉帳</div>
+          </div>
+          <input type="text" id="inputNote" value="常態月捐" placeholder="備註說明（選填）" />
+        </div>
+
+        <div id="calcSummaryBox" class="summary-box"></div>
+
+        <button id="submitBtn" class="btn-primary" onclick="submitBatchDonation()">✅ 確認登記並產生電子憑證</button>
+      </div>
+    </div>
+
+    <!-- 分頁 2：紀錄查詢 -->
+    <div id="tab-records" class="tab-pane">
+      <div class="card">
+        <div class="card-title">
+          <span>🔍 捐款明細查詢</span>
+          <button class="preset-btn primary-outline" onclick="exportPdfReport(document.getElementById('filterMonth').value)">📄 匯出 A4 徵信 PDF</button>
+        </div>
+        <div class="filter-row">
+          <select id="filterMonth" onchange="renderRecords()">
+            <option value="">全部月份</option>
+          </select>
+          <input type="text" id="filterKeyword" placeholder="搜尋姓名..." oninput="renderRecords()" />
+        </div>
+        <div id="recordSummaryText" style="font-size:13px; color:var(--muted); margin-bottom:8px;"></div>
+        <div id="recordsList"></div>
+      </div>
+    </div>
+
+    <!-- 分頁 3：統計總覽 -->
+    <div id="tab-stats" class="tab-pane">
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <div class="label">全宮歷史累積總額</div>
+          <div class="val" id="kpiGrandTotal">$0</div>
+        </div>
+        <div class="kpi-box">
+          <div class="label" id="kpiMonthLabel">本月捐款總額</div>
+          <div class="val" id="kpiMonthTotal">$0</div>
+          <div id="kpiMonthSub" style="font-size:11px; color:var(--muted); margin-top:2px;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>📊 成員累積統計與催繳名單</span>
+          <select id="statsSort" style="width:auto; padding:4px 8px; font-size:13px;" onchange="renderStats()">
+            <option value="amount">累積金額高→低</option>
+            <option value="unpaid">僅看指定月份未繳</option>
+            <option value="no">成員編號順序</option>
+          </select>
+        </div>
+        <div class="filter-row">
+          <input type="month" id="statsCheckMonth" onchange="renderStats()" />
+          <input type="text" id="statsSearch" placeholder="搜尋成員姓名..." oninput="renderStats()" />
+        </div>
+        <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+          <button class="preset-btn primary-outline" onclick="copyUnpaidLineText()">📋 複製未繳名單(貼LINE)</button>
+          <button class="preset-btn" onclick="exportPdfReport('')">📄 匯出全體累積 PDF</button>
+        </div>
+        <div id="statsList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📅 各月份收款彙整（含現金/轉帳拆帳）</div>
+        <div id="monthlyStatsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 電子收款憑證彈窗 -->
+  <div id="receiptModal" class="modal-backdrop" onclick="if(event.target===this) closeReceipt()">
+    <div class="modal-box">
+      <div style="font-weight:700; color:var(--primary-dark); margin-bottom:8px;">🙏 登記成功！長按圖片可儲存傳送 LINE</div>
+      <img id="receiptImg" alt="電子收款憑證" />
+      <button class="btn-primary" style="margin-top:12px;" onclick="closeReceipt()">完成關閉</button>
+    </div>
+  </div>
+
+  <nav>
+    <button id="nav-add" class="active" onclick="switchTab('add')">
+      <span class="ico">✍️</span><span>捐款登記</span>
+    </button>
+    <button id="nav-records" onclick="switchTab('records')">
+      <span class="ico">📋</span><span>明細查詢</span>
+    </button>
+    <button id="nav-stats" onclick="switchTab('stats')">
+      <span class="ico">📈</span><span>累積統計</span>
+    </button>
+  </nav>
+
+  <script>
+    // 請將部署後的 Google Apps Script 網頁應用程式網址貼在此處引號內（打包 APK 前強烈建議先填入）
+    const DEFAULT_API_URL = "";
+
+    let apiUrl = localStorage.getItem('fengzi_api_url') || DEFAULT_API_URL;
+    let adminPin = sessionStorage.getItem('fengzi_admin_pin') || '';
+    let appData = { isAdmin: false, members: [], records: [], memberStats: [], monthlyList: [], grandTotal: 0 };
+
+    let selectedMembers = [];
+    let pendingFamilyGroup = [];
+    let amountMode = 'fixed';
+    let payMethod = '現金';
+
+    function escapeAttr(str) {
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    function initDates() {
+      const now = new Date();
+      const ym = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+      document.getElementById('inputMonth').value = ym;
+      document.getElementById('statsCheckMonth').value = ym;
+    }
+
+    function updateLockUI() {
+      const unlocked = Boolean(appData.isAdmin);
+      const pinBtn = document.getElementById('pinBtn');
+      const banner = document.getElementById('lockBanner');
+      if (unlocked) {
+        pinBtn.textContent = '🔓 已解鎖';
+        pinBtn.classList.add('unlocked');
+        banner.style.display = 'none';
+      } else {
+        pinBtn.textContent = '🔒 幹部解鎖';
+        pinBtn.classList.remove('unlocked');
+        banner.style.display = 'flex';
+      }
+    }
+
+    async function toggleAdminPin() {
+      if (appData.isAdmin) {
+        if (confirm('要鎖定幹部操作權限並切換回訪客唯讀模式嗎？')) {
+          adminPin = '';
+          sessionStorage.removeItem('fengzi_admin_pin');
+          loadData();
+        }
+        return;
+      }
+      const input = prompt('請輸入幹部操作 PIN 碼（預設 1688）：');
+      if (!input) return;
+      if (!apiUrl) {
+        openSettings();
+        return;
+      }
+      setLoading(true);
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'verifyPin', pin: input.trim() })
+        });
+        const json = await res.json();
+        if (json.status === 'success') {
+          adminPin = input.trim();
+          sessionStorage.setItem('fengzi_admin_pin', adminPin);
+          appData = json.data;
+          updateLockUI();
+          renderRecords();
+          renderStats();
+          alert('✅ 幹部權限已解鎖！');
+        } else {
+          alert(json.message);
+        }
+      } catch (e) {
+        alert('驗證失敗：' + e);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function openSettings() {
+      const url = prompt('請輸入 Google Apps Script 網頁應用程式網址 (/exec)：', apiUrl);
+      if (url !== null) {
+        apiUrl = url.trim();
+        localStorage.setItem('fengzi_api_url', apiUrl);
+        if (apiUrl) loadData();
+      }
+    }
+
+    function setLoading(isLoading) {
+      document.getElementById('loadingBar').style.display = isLoading ? 'block' : 'none';
+      document.getElementById('submitBtn').disabled = isLoading;
+    }
+
+    async function loadData() {
+      if (!apiUrl) {
+        recalcSummary();
+        return;
+      }
+      setLoading(true);
+      try {
+        const res = await fetch(`${apiUrl}?action=getData&pin=${encodeURIComponent(adminPin)}`);
+        const json = await res.json();
+        if (json.status === 'success') {
+          appData = json.data;
+          updateLockUI();
+          populateMonthFilter();
+          renderRecords();
+          renderStats();
+          recalcSummary();
+        } else {
+          alert('讀取失敗：' + json.message);
+        }
+      } catch (e) {
+        alert('連線錯誤，請確認 Apps Script 網址是否正確。\n' + e);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function selectAmountMode(mode) {
+      amountMode = mode;
+      document.getElementById('optFixed').classList.toggle('active', mode === 'fixed');
+      document.getElementById('optCustom').classList.toggle('active', mode === 'custom');
+      document.getElementById('customAmountBox').style.display = mode === 'custom' ? 'block' : 'none';
+      if (mode === 'fixed') {
+        document.getElementById('inputNote').value = '常態月捐';
+      } else {
+        document.getElementById('customAmountInput').focus();
+        if (document.getElementById('inputNote').value === '常態月捐') {
+          document.getElementById('inputNote').value = '隨喜捐款';
+        }
+      }
+      recalcSummary();
+    }
+
+    function setCustomAmt(val) {
+      document.getElementById('customAmountInput').value = val;
+      recalcSummary();
+    }
+
+    function selectPayMethod(method) {
+      payMethod = method;
+      document.getElementById('payCash').classList.toggle('active', method === '現金');
+      document.getElementById('payTransfer').classList.toggle('active', method === '轉帳');
+      recalcSummary();
+    }
+
+    function showDropdown() {
+      filterMembers();
+      document.getElementById('memberDropdown').style.display = 'block';
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.search-wrapper')) {
+        document.getElementById('memberDropdown').style.display = 'none';
+      }
+    });
+
+    function filterMembers() {
+      const kw = document.getElementById('memberSearch').value.trim().toLowerCase();
+      const list = document.getElementById('memberDropdown');
+      const matched = appData.members.filter(m =>
+        m.name.toLowerCase().includes(kw) || m.no.toLowerCase().includes(kw) || m.address.toLowerCase().includes(kw)
+      ).slice(0, 35);
+
+      let html = matched.map(m => {
+        const isAdded = selectedMembers.includes(m.name);
+        return `
+          <div class="dropdown-item" onclick="addSelectedMember('${escapeAttr(m.name)}')">
+            <div>
+              <div class="name">${m.name} <span class="badge">${m.no}</span></div>
+              <div class="meta">${m.address || '無地址資料'}</div>
+            </div>
+            <span class="badge ${isAdded ? 'paid' : ''}">${isAdded ? '已選取' : '+ 加入'}</span>
+          </div>
+        `;
+      }).join('');
+
+      if (kw && !matched.some(m => m.name.toLowerCase() === kw)) {
+        const rawInput = document.getElementById('memberSearch').value.trim();
+        html += `
+          <div class="dropdown-item" onclick="addSelectedMember('${escapeAttr(rawInput)}')">
+            <div class="name">➕ 新增非名單善信：「${rawInput}」</div>
+          </div>
+        `;
+      }
+      list.innerHTML = html || `<div class="dropdown-item"><div class="meta">請輸入姓名搜尋</div></div>`;
+    }
+
+    function addSelectedMember(name) {
+      if (!name) return;
+      if (!selectedMembers.includes(name)) {
+        selectedMembers.push(name);
+      }
+      document.getElementById('memberSearch').value = '';
+      document.getElementById('memberDropdown').style.display = 'none';
+      checkSameAddressFamily(name);
+      renderSelectedTags();
+      recalcSummary();
+    }
+
+    function removeSelectedMember(name) {
+      selectedMembers = selectedMembers.filter(n => n !== name);
+      renderSelectedTags();
+      recalcSummary();
+    }
+
+    function checkSameAddressFamily(name) {
+      const target = appData.members.find(m => m.name === name);
+      const bar = document.getElementById('familyBar');
+      if (!target || !target.rawAddressGroup) {
+        bar.style.display = 'none';
+        return;
+      }
+      const sameHome = appData.members.filter(m =>
+        m.rawAddressGroup === target.rawAddressGroup && !selectedMembers.includes(m.name)
+      );
+      if (sameHome.length > 0) {
+        pendingFamilyGroup = sameHome.map(m => m.name);
+        document.getElementById('familyText').textContent = `同住家人：${pendingFamilyGroup.join('、')}`;
+        bar.style.display = 'flex';
+      } else {
+        bar.style.display = 'none';
+      }
+    }
+
+    function addAllFamily() {
+      pendingFamilyGroup.forEach(n => {
+        if (!selectedMembers.includes(n)) selectedMembers.push(n);
+      });
+      document.getElementById('familyBar').style.display = 'none';
+      renderSelectedTags();
+      recalcSummary();
+    }
+
+    function renderSelectedTags() {
+      const box = document.getElementById('selectedTags');
+      box.innerHTML = selectedMembers.map(name => {
+        const stat = appData.memberStats.find(s => s.name === name);
+        const cumText = stat ? `累積$${stat.totalAmount.toLocaleString()}` : '新成員';
+        return `
+          <span class="member-tag">
+            ${name} <small>(${cumText})</small>
+            <button type="button" onclick="removeSelectedMember('${escapeAttr(name)}')">×</button>
+          </span>
+        `;
+      }).join('');
+    }
+
+    function addMonthsStr(startYm, offset) {
+      if (!startYm) return '';
+      const [yStr, mStr] = startYm.split('-');
+      let y = parseInt(yStr, 10);
+      let m = parseInt(mStr, 10) - 1 + offset;
+      y += Math.floor(m / 12);
+      m = (m % 12 + 12) % 12;
+      return y + '-' + String(m + 1).padStart(2, '0');
+    }
+
+    function recalcSummary() {
+      const box = document.getElementById('calcSummaryBox');
+      const startMonth = document.getElementById('inputMonth').value;
+      const monthCount = parseInt(document.getElementById('monthCount').value, 10) || 1;
+      const monthlyAmt = amountMode === 'fixed' ? 500 : (Number(document.getElementById('customAmountInput').value) || 0);
+      const endMonth = addMonthsStr(startMonth, monthCount - 1);
+      const personCount = selectedMembers.length;
+      const grand = monthlyAmt * monthCount * personCount;
+
+      const periodLabel = monthCount === 1 ? startMonth : `${startMonth} ～ ${endMonth}（共 ${monthCount} 個月）`;
+      box.innerHTML = `
+        📌 <b>登記試算摘要</b><br/>
+        成員人數：<b>${personCount} 人</b> ｜ 期間：<b>${periodLabel}</b><br/>
+        單人單月：$${monthlyAmt.toLocaleString()} 元 ｜ 方式：${payMethod}<br/>
+        本次應收總計：<span class="big-total">$${grand.toLocaleString()} 元</span>
+      `;
+    }
+
+    async function submitBatchDonation() {
+      if (!apiUrl) {
+        alert('請先點擊右上角「⚙️」設定 Google Apps Script 連線網址！');
+        openSettings();
+        return;
+      }
+      if (!appData.isAdmin) {
+        alert('請先點擊右上角「🔒 幹部解鎖」輸入密碼後再進行登記！');
+        toggleAdminPin();
+        return;
+      }
+      if (selectedMembers.length === 0) return alert('請至少選擇一位成員！');
+      const startMonth = document.getElementById('inputMonth').value;
+      const monthCount = parseInt(document.getElementById('monthCount').value, 10) || 1;
+      const monthlyAmount = amountMode === 'fixed' ? 500 : Number(document.getElementById('customAmountInput').value);
+      const note = document.getElementById('inputNote').value.trim();
+
+      if (!startMonth) return alert('請選擇起始月份！');
+      if (!monthlyAmount || monthlyAmount <= 0) return alert('請輸入有效的捐款金額！');
+
+      const total = monthlyAmount * monthCount * selectedMembers.length;
+      if (!confirm(`確認送出以下批次登記？\n\n成員：${selectedMembers.join('、')}\n起始月：${startMonth}（共 ${monthCount} 個月）\n單月金額：$${monthlyAmount.toLocaleString()} 元\n總計金額：$${total.toLocaleString()} 元（${payMethod}）`)) {
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'addBatchDonation',
+            pin: adminPin,
+            names: selectedMembers,
+            startMonth,
+            monthCount,
+            monthlyAmount,
+            payMethod,
+            note
+          })
+        });
+        const json = await res.json();
+        if (json.status === 'success') {
+          const receiptInfo = json.data.receiptSummary;
+          appData = json.data;
+          populateMonthFilter();
+          renderRecords();
+          renderStats();
+          selectedMembers = [];
+          renderSelectedTags();
+          document.getElementById('familyBar').style.display = 'none';
+          recalcSummary();
+          showReceiptImage(receiptInfo);
+        } else {
+          alert('寫入失敗：' + json.message);
+        }
+      } catch (e) {
+        alert('送出失敗：' + e);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function showReceiptImage(info) {
+      if (!info) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = 720;
+      canvas.height = 540;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#fffbeb';
+      ctx.fillRect(0, 0, 720, 540);
+      ctx.strokeStyle = '#b91c1c';
+      ctx.lineWidth = 14;
+      ctx.strokeRect(18, 18, 684, 504);
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(32, 32, 656, 476);
+
+      ctx.fillStyle = '#991b1b';
+      ctx.font = 'bold 38px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('鳳子普庵宮 · 捐款收訖憑證', 360, 96);
+
+      ctx.fillStyle = '#78716c';
+      ctx.font = '20px "Noto Sans TC", sans-serif';
+      ctx.fillText(`開立日期：${info.payDate} ｜ 收款方式：${info.payMethod}`, 360, 136);
+
+      ctx.beginPath();
+      ctx.moveTo(60, 160);
+      ctx.lineTo(660, 160);
+      ctx.strokeStyle = '#fcd34d';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#1c1917';
+      ctx.font = 'bold 26px "Noto Sans TC", sans-serif';
+      const namesStr = info.names.join('、');
+      ctx.fillText(`善信大德：${namesStr.length > 18 ? namesStr.slice(0, 18) + '...' : namesStr}`, 65, 215);
+
+      const periodStr = info.monthCount === 1 ? info.startMonth : `${info.startMonth} 至 ${info.endMonth} (${info.monthCount}個月)`;
+      ctx.font = '24px "Noto Sans TC", sans-serif';
+      ctx.fillText(`捐款月份：${periodStr}`, 65, 265);
+      ctx.fillText(`備註項目：${info.note || '常態月捐'}`, 65, 315);
+
+      ctx.fillStyle = '#b91c1c';
+      ctx.font = 'bold 34px "Noto Sans TC", sans-serif';
+      ctx.fillText(`實收總金額：新台幣 $${info.totalPaid.toLocaleString()} 元`, 65, 380);
+
+      if (info.names.length === 1) {
+        const st = appData.memberStats.find(s => s.name === info.names[0]);
+        if (st) {
+          ctx.fillStyle = '#b45309';
+          ctx.font = 'bold 22px "Noto Sans TC", sans-serif';
+          ctx.fillText(`（截至目前個人累積捐款總額：$${st.totalAmount.toLocaleString()} 元）`, 65, 425);
+        }
+      }
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#57534e';
+      ctx.font = '20px "Noto Sans TC", sans-serif';
+      ctx.fillText('功德無量 · 闔家平安 · 鳳子普庵宮管理委員會 敬謝', 360, 480);
+
+      document.getElementById('receiptImg').src = canvas.toDataURL('image/png');
+      document.getElementById('receiptModal').style.display = 'flex';
+    }
+
+    function closeReceipt() {
+      document.getElementById('receiptModal').style.display = 'none';
+    }
+
+    async function deleteRecord(id, name, month, amount) {
+      if (!appData.isAdmin) {
+        alert('請先解鎖幹部密碼才能作廢紀錄！');
+        return;
+      }
+      if (!confirm(`確定要作廢這筆紀錄嗎？（資料將移至「已作廢紀錄」分頁留存）\n\n編號：${id}\n姓名：${name}\n月份：${month}\n金額：$${amount}`)) return;
+      setLoading(true);
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'deleteDonation', pin: adminPin, recordId: id })
+        });
+        const json = await res.json();
+        if (json.status === 'success') {
+          appData = json.data;
+          populateMonthFilter();
+          renderRecords();
+          renderStats();
+        } else {
+          alert('作廢失敗：' + json.message);
+        }
+      } catch (e) {
+        alert('操作失敗：' + e);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function populateMonthFilter() {
+      const sel = document.getElementById('filterMonth');
+      const current = sel.value;
+      const months = [...new Set(appData.records.map(r => r.month))].sort((a, b) => b.localeCompare(a));
+      sel.innerHTML = `<option value="">全部月份</option>` + months.map(m => `<option value="${m}">${m}</option>`).join('');
+      if (months.includes(current)) sel.value = current;
+    }
+
+    function renderRecords() {
+      const fMonth = document.getElementById('filterMonth').value;
+      const fKw = document.getElementById('filterKeyword').value.trim().toLowerCase();
+      const filtered = appData.records.filter(r =>
+        (!fMonth || r.month === fMonth) &&
+        (!fKw || r.name.toLowerCase().includes(fKw))
+      );
+
+      const sum = filtered.reduce((acc, r) => acc + r.amount, 0);
+      document.getElementById('recordSummaryText').textContent = `共 ${filtered.length} 筆紀錄，小計 $${sum.toLocaleString()} 元`;
+
+      const container = document.getElementById('recordsList');
+      if (filtered.length === 0) {
+        container.innerHTML = `<div style="text-align:center; padding:24px; color:var(--muted);">尚無符合條件的捐款紀錄</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(r => `
+        <div class="record-item">
+          <div class="rec-left">
+            <div class="rec-name">
+              ${r.name}
+              <span class="badge">${r.month}</span>
+              <span class="badge method">${r.payMethod || '現金'}</span>
+            </div>
+            <div class="rec-sub">${r.payDate} · ${r.note || '無備註'} (${r.id})</div>
+          </div>
+          <div class="rec-right">
+            <div class="rec-amt">+$${r.amount.toLocaleString()}</div>
+            <div class="rec-cum">累積 $${r.cumulativeAmount.toLocaleString()}</div>
+            ${appData.isAdmin ? `<button class="del-btn" onclick="deleteRecord('${escapeAttr(r.id)}','${escapeAttr(r.name)}','${escapeAttr(r.month)}',${r.amount})">作廢</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderStats() {
+      const checkMonth = document.getElementById('statsCheckMonth').value;
+      const sortMode = document.getElementById('statsSort').value;
+      const kw = document.getElementById('statsSearch').value.trim().toLowerCase();
+
+      document.getElementById('kpiGrandTotal').textContent = '$' + appData.grandTotal.toLocaleString();
+      const mInfo = appData.monthlyList.find(m => m.month === checkMonth);
+      document.getElementById('kpiMonthLabel').textContent = `${checkMonth} 捐款總額`;
+      document.getElementById('kpiMonthTotal').textContent = '$' + (mInfo ? mInfo.total.toLocaleString() : '0');
+      document.getElementById('kpiMonthSub').textContent = mInfo
+        ? `已繳 ${mInfo.uniqueDonors} / ${appData.memberStats.length} 人`
+        : `尚無人登記`;
+
+      let list = appData.memberStats.filter(m =>
+        !kw || m.name.toLowerCase().includes(kw) || m.noLabel.toLowerCase().includes(kw)
+      );
+
+      if (sortMode === 'unpaid') {
+        list = list.filter(m => !(m.monthsPaid[checkMonth] > 0));
+      } else if (sortMode === 'amount') {
+        list.sort((a, b) => b.totalAmount - a.totalAmount);
+      }
+
+      const container = document.getElementById('statsList');
+      container.innerHTML = list.map(m => {
+        const monthPaid = m.monthsPaid[checkMonth] || 0;
+        const badgeHtml = monthPaid > 0
+          ? `<span class="badge paid">${checkMonth} 已繳 $${monthPaid}</span>`
+          : `<span class="badge unpaid">${checkMonth} 未繳</span>`;
+        return `
+          <div class="record-item">
+            <div class="rec-left">
+              <div class="rec-name">${m.name} <span class="badge">${m.noLabel}</span></div>
+              <div class="rec-sub">${badgeHtml} · 最近：${m.lastMonth || '無'}</div>
+            </div>
+            <div class="rec-right">
+              <div class="rec-cum" style="font-size:15px;">累積 $${m.totalAmount.toLocaleString()}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const mContainer = document.getElementById('monthlyStatsList');
+      mContainer.innerHTML = appData.monthlyList.map(m => `
+        <div class="record-item">
+          <div class="rec-left">
+            <div class="rec-name">${m.month}</div>
+            <div class="rec-sub">${m.uniqueDonors} 人捐款（現金 $${(m.cashTotal||0).toLocaleString()} / 轉帳 $${(m.transferTotal||0).toLocaleString()}）</div>
+          </div>
+          <div class="rec-right">
+            <div class="rec-amt">$${m.total.toLocaleString()}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function copyUnpaidLineText() {
+      const checkMonth = document.getElementById('statsCheckMonth').value;
+      const unpaid = appData.memberStats.filter(m => !(m.monthsPaid[checkMonth] > 0));
+      if (unpaid.length === 0) {
+        alert(`🎉 太棒了！${checkMonth} 全體成員皆已繳納完畢！`);
+        return;
+      }
+      const namesText = unpaid.map(m => `${m.noLabel} ${m.name}`).join('、');
+      const msg = `【鳳子普庵宮 ${checkMonth} 月度捐款提醒】\n目前尚未登記成員（共 ${unpaid.length} 位）：\n${namesText}\n\n感恩各位善信大德護持 🙏`;
+      navigator.clipboard.writeText(msg).then(() => {
+        alert(`✅ 已複製 ${checkMonth} 未繳名單（共 ${unpaid.length} 位），可直接打開 LINE 群組貼上！`);
+      }).catch(() => {
+        prompt('請手動複製以下文字：', msg);
+      });
+    }
+
+    // Android WebView 友善的 PDF 匯出開啟邏輯
+    async function exportPdfReport(month) {
+      if (!apiUrl) return openSettings();
+      setLoading(true);
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'exportPdf', month: month || '' })
+        });
+        const json = await res.json();
+        if (json.status === 'success') {
+          const targetUrl = json.data.downloadUrl || json.data.pdfUrl;
+          window.location.href = targetUrl;
+        } else {
+          alert('PDF 產生失敗：' + json.message);
+        }
+      } catch (e) {
+        alert('匯出失敗：' + e);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function switchTab(tab) {
+      ['add', 'records', 'stats'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+        document.getElementById('nav-' + t).classList.toggle('active', t === tab);
+      });
+    }
+
+    initDates();
+    recalcSummary();
+    if (apiUrl) {
+      loadData();
+    }
+  </script>
+</body>
+</html>
